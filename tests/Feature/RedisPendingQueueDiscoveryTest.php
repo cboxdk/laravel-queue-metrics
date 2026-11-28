@@ -36,7 +36,8 @@ it('keeps a still-pending queue discoverable after its raw queued keys expire', 
     TestJob::dispatch()->onConnection('redis')->onQueue('backlog');
     TestJob::dispatch()->onConnection('redis')->onQueue('drained');
     // The drained queue's job is consumed; only `backlog` still waits.
-    Redis::connection('default')->del('queues:drained');
+    // Pop through the connection: cluster key names are hash-tagged.
+    app('queue')->connection('redis')->pop('drained')?->delete();
 
     $service = app(QueueMetricsQueryService::class);
     expect(array_keys($service->getAllQueuesWithMetrics()))->toContain('redis:backlog');
