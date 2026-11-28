@@ -2,6 +2,14 @@
 
 All notable changes to `laravel-queue-metrics` will be documented in this file.
 
+## v3.5.3 — Pending queues stay discoverable - 2026-11-28
+
+A queue with jobs that were dispatched but not yet processed no longer disappears from getAllQueuesWithMetrics() and the telemetry snapshot once the raw queued keys expire (the raw TTL, one hour by default). A backlog used to vanish exactly when a queue-backlog alert needed it.
+
+JobQueued now records the queue in the discovery index (aggregated TTL), and the query service reads that index together with the key scan. A drained queue reports zero pending jobs instead of a missing series. Existing data needs no migration.
+
+Validated across PHP 8.3–8.5, Laravel 11–13, standalone Redis and Redis Cluster; Pint, PHPStan and dependency audit pass. A new Redis regression fails on v3.5.2 and passes here.
+
 ## v3.5.3 - Pending queues stay discoverable - 2026-11-28
 
 ### Fixed
@@ -255,6 +263,7 @@ $metrics->cpu->p95;   // 95th percentile
 $metrics->cpu->p99;   // 99th percentile
 
 
+
 ```
 CPU time is also available in the HTTP API via the `avg_cpu_time_ms` field on job metrics endpoints.
 
@@ -277,6 +286,7 @@ This release adds proper handling:
 
 ```
 laravel_queue_job_debounced_total{job="App\\Jobs\\SyncData",queue="default",connection="redis"} 23
+
 
 
 
