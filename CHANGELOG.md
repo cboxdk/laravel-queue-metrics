@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-queue-metrics` will be documented in this file.
 
+## v3.5.3 - Pending queues stay discoverable - 2026-11-28
+
+### Fixed
+
+- A queue with jobs that were dispatched but not yet processed no longer disappears from `getAllQueuesWithMetrics()` and the telemetry snapshot once the raw `queued` keys expire (the `raw` TTL, one hour by default). Such a queue was found only through those keys, so a backlog vanished exactly when a queue-backlog alert needed it. `JobQueued` now records the queue in the discovery index, which keeps it for the `aggregated` TTL, and the query service reads that index together with the key scan. A queue that has drained reports zero pending jobs instead of a missing series. Existing data needs no migration.
+
 ## v3.5.2 — Correct Redis job sample values - 2026-11-05
 
 Fix Redis job metric samples being read as numeric job IDs instead of their stored duration, memory and CPU values. This could make autoscaling estimate impossible memory requirements and start no workers while jobs waited.

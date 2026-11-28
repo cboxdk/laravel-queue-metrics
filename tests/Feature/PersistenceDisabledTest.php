@@ -19,6 +19,7 @@ use Cbox\LaravelQueueMetrics\Listeners\JobTimedOutListener;
 use Cbox\LaravelQueueMetrics\Listeners\LoopingListener;
 use Cbox\LaravelQueueMetrics\Listeners\WorkerStoppingListener;
 use Cbox\LaravelQueueMetrics\Repositories\Contracts\JobMetricsRepository;
+use Cbox\LaravelQueueMetrics\Repositories\Contracts\QueueMetricsRepository;
 use Cbox\LaravelQueueMetrics\Repositories\Contracts\WorkerHeartbeatRepository;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\Job;
@@ -136,8 +137,10 @@ it('skips repository calls in JobProcessingListener when persistence is disabled
 
 it('skips repository calls in JobQueuedListener when persistence is disabled', function () {
     $this->jobMetricsRepository->shouldNotReceive('recordQueuedAt');
+    $queues = Mockery::mock(QueueMetricsRepository::class);
+    $queues->shouldNotReceive('markQueueDiscovered');
 
-    $listener = new JobQueuedListener($this->jobMetricsRepository);
+    $listener = new JobQueuedListener($this->jobMetricsRepository, $queues);
 
     $job = new stdClass;
     $job->queue = 'default';
@@ -253,8 +256,10 @@ it('calls repository when persistence is enabled', function () {
     config(['queue-metrics.persistence.enabled' => true]);
 
     $this->jobMetricsRepository->shouldReceive('recordQueuedAt')->once();
+    $queues = Mockery::mock(QueueMetricsRepository::class);
+    $queues->shouldReceive('markQueueDiscovered')->once();
 
-    $listener = new JobQueuedListener($this->jobMetricsRepository);
+    $listener = new JobQueuedListener($this->jobMetricsRepository, $queues);
 
     $job = new stdClass;
     $job->queue = 'default';

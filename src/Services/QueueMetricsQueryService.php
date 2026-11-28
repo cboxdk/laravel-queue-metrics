@@ -145,6 +145,12 @@ final readonly class QueueMetricsQueryService
 
         $discoveredQueues = $this->keyScanner->scanAndParseKeys($jobsPattern, $queuedPattern, $keyParser);
 
+        // Raw keys expire after the `raw` TTL even while jobs still wait, so
+        // also include every queue in the discovery index (`aggregated` TTL).
+        foreach ($this->queueMetricsRepository->listQueues() as $known) {
+            $discoveredQueues["{$known['connection']}:{$known['queue']}"] ??= $known;
+        }
+
         // Build comprehensive metrics for each discovered queue
         foreach ($discoveredQueues as $queueKey => $queueData) {
             $connection = $queueData['connection'];
