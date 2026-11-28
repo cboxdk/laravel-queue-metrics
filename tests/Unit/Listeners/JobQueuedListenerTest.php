@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Carbon\Carbon;
 use Cbox\LaravelQueueMetrics\Listeners\JobQueuedListener;
 use Cbox\LaravelQueueMetrics\Repositories\Contracts\JobMetricsRepository;
+use Cbox\LaravelQueueMetrics\Repositories\Contracts\QueueMetricsRepository;
 use Illuminate\Queue\Events\JobQueued;
 use Mockery\MockInterface;
 
@@ -12,7 +13,9 @@ beforeEach(function () {
     config(['queue-metrics.persistence.enabled' => true]);
 
     $this->repository = Mockery::mock(JobMetricsRepository::class);
-    $this->listener = new JobQueuedListener($this->repository);
+    $this->queues = Mockery::mock(QueueMetricsRepository::class);
+    $this->queues->shouldReceive('markQueueDiscovered')->byDefault();
+    $this->listener = new JobQueuedListener($this->repository, $this->queues);
 });
 
 function queuedEventFor(?string $eventQueue, ?string $jobQueue): JobQueued

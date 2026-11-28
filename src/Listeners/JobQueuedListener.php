@@ -6,6 +6,7 @@ namespace Cbox\LaravelQueueMetrics\Listeners;
 
 use Carbon\Carbon;
 use Cbox\LaravelQueueMetrics\Repositories\Contracts\JobMetricsRepository;
+use Cbox\LaravelQueueMetrics\Repositories\Contracts\QueueMetricsRepository;
 use Cbox\LaravelQueueMetrics\Support\QueueName;
 use Illuminate\Queue\Events\JobQueued;
 
@@ -17,6 +18,7 @@ final readonly class JobQueuedListener
 {
     public function __construct(
         private JobMetricsRepository $jobMetricsRepository,
+        private QueueMetricsRepository $queueMetricsRepository,
     ) {}
 
     public function handle(JobQueued $event): void
@@ -54,6 +56,11 @@ final readonly class JobQueuedListener
             queue: $queue,
             queuedAt: Carbon::now(),
         );
+
+        // A queue whose jobs are dispatched but never started must stay
+        // discoverable after the raw `queued` keys expire, so a backlog does
+        // not vanish from metrics exactly when it matters.
+        $this->queueMetricsRepository->markQueueDiscovered($connection, $queue);
     }
 
     /**
